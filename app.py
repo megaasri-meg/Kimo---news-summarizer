@@ -1,11 +1,19 @@
 from flask import Flask, render_template, request, jsonify
 from dotenv import load_dotenv
 from google import genai
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 import os
 
 load_dotenv()
 
 app = Flask(__name__)
+
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=[]
+)
 
 api_key = os.getenv("GEMINI_API_KEY")
 
@@ -18,6 +26,8 @@ def home():
 
 
 @app.route("/api/summarize", methods=["POST"])
+@limiter.limit("3 per minute")
+@limiter.limit("20 per day")
 def summarize():
     try:
         if client is None:
@@ -79,8 +89,22 @@ def summarize():
         })
 
     except Exception as e:
+        error_message = str(e)
         print("Summarization error:", repr(e))
-        return jsonify({"error": str(e)}), 500
+
+        if "429" in error_message or "quota" in error_message.lower():
+            return jsonify({
+                "error": "Kimo is temporarily busy! The AI usage limit has been reached. Please try again later."
+            }), 429
+
+        if "403" in error_message:
+            return jsonify({
+                "error": "Kimo couldn't access the AI service. Please try again later."
+            }), 403
+
+        return jsonify({
+            "error": "Something went wrong while summarizing the news. Please try again."
+        }), 500
 
 
 if __name__ == "__main__":
