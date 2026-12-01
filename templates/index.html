@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Kimo - AI News Summarizer</title>
+
+    <meta name="description"
+        content="Understand the news without the noise. Turn lengthy articles into clear, simple insights with Kimo.">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+
+        <a href="/" class="logo">
+            kimo<span>.</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#about">About</a>
+        </div>
+
+        <a href="#summarizer" class="nav-button">Try Kimo ↗</a>
+
+    </nav>
+
+
+    <!-- Main Hero Section -->
+    <main id="home">
+
+        <section class="hero">
+
+            <div class="badge">
+                <span class="status-dot"></span>
+                YOUR AI NEWS COMPANION
+            </div>
+
+            <h1>
+                Understand the news.<br>
+                <span>Without the noise.</span>
+            </h1>
+
+            <p class="hero-description">
+                Turn lengthy articles into clear, simple insights.
+                Get the important details without spending hours reading.
+            </p>
+
+
+            <!-- Summarizer Card -->
+            <div class="summarizer-card" id="summarizer">
+
+                <div class="card-heading">
+
+                    <div>
+                        <h2>Let's simplify your news.</h2>
+                        <p>Paste an article or enter its URL below.</p>
+                    </div>
+
+                    <span class="sparkle">✳</span>
+
+                </div>
+
+
+                <!-- Input Tabs -->
+                <div class="input-tabs">
+
+                    <button class="tab active" id="textTab" type="button">
+                        ✎ &nbsp; Article Text
+                    </button>
+
+                    <button class="tab" id="urlTab" type="button">
+                        ↗ &nbsp; Article URL
+                    </button>
+
+                </div>
+
+
+                <!-- Text Input -->
+                <div class="input-area" id="textInputArea">
+
+                    <textarea
+                        id="articleText"
+                        maxlength="20000"
+                        placeholder="Paste your news article here...&#10;&#10;Kimo will find the important details and turn them into a simple summary."
+                    ></textarea>
+
+                    <div class="input-footer">
+                        <span id="charCount">0 / 20,000 characters</span>
+                        <span>Paste your article here</span>
+                    </div>
+
+                </div>
+
+
+                <!-- URL Input -->
+                <div class="input-area hidden" id="urlInputArea">
+
+                    <input
+                        type="url"
+                        id="articleUrl"
+                        placeholder="https://example.com/news-article"
+                    >
+
+                    <div class="input-footer">
+                        <span>Enter a publicly accessible article URL.</span>
+                    </div>
+
+                </div>
+
+
+                <!-- Buttons -->
+                <div class="action-buttons">
+
+                    <button class="clear-button" id="clearButton" type="button">
+                        Clear
+                    </button>
+
+                    <button class="summarize-button" id="summarizeButton" type="button">
+                        Summarize with Kimo
+                        <span>→</span>
+                    </button>
+
+                </div>
+
+                <p class="message" id="message"></p>
+<div id="resultSection" class="result-section hidden">
+
+    <h2>Your news, simplified.</h2>
+
+    <div class="result-content" id="resultContent"></div>
+
+</div>
+            </div>
+
+
+            <!-- Bottom Information -->
+            <div class="features">
+
+                <div class="feature">
+                    <span>✳</span>
+                    Simple summaries
+                </div>
+
+                <div class="feature">
+                    <span>✳</span>
+                    Key takeaways
+                </div>
+
+                <div class="feature">
+                    <span>✳</span>
+                    Save your time
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- About Section -->
+        <section class="about-section" id="about">
+
+            <p class="section-label">WHY KIMO?</p>
+
+            <h2>
+                Less reading.<br>
+                <span>More understanding.</span>
+            </h2>
+
+            <p>
+                News should inform you, not overwhelm you.
+                Kimo helps you focus on what really matters by
+                simplifying lengthy articles into meaningful insights.
+            </p>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer>
+
+        <a href="/" class="logo">
+            kimo<span>.</span>
+        </a>
+
+        <p>Understand the news. Without the noise.</p>
+
+        <p class="copyright">© 2026 Kimo. Made to simplify information.</p>
+
+    </footer>
+
+</body>
+</html>
