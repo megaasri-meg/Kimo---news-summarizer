@@ -279,6 +279,7 @@ input::placeholder {
     padding: 12px 20px;
     border-radius: 7px;
     cursor: pointer;
+    transition: 0.3s;
 }
 
 .clear-button:hover {
@@ -305,6 +306,13 @@ input::placeholder {
 .summarize-button:hover {
     background: var(--yellow-soft);
     transform: translateY(-2px);
+}
+
+.summarize-button:disabled,
+.clear-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .message {
@@ -399,6 +407,104 @@ footer p {
 
 
 /* =========================
+   AI SUMMARY RESULTS
+========================= */
+
+.result-section {
+    margin-top: 30px;
+    padding-top: 25px;
+    border-top: 1px solid var(--border);
+}
+
+.result-section h2 {
+    color: var(--yellow);
+    font-size: 21px;
+    margin-bottom: 20px;
+}
+
+.result-content {
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.result-section.hidden {
+    display: none;
+}
+
+
+/* =========================
+   SUMMARY ACTION BUTTONS
+========================= */
+
+.summary-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+    flex-wrap: wrap;
+}
+
+.copy-button,
+.download-button {
+    padding: 12px 20px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+
+/* COPY BUTTON */
+
+.copy-button {
+    background: var(--yellow);
+    color: var(--background);
+    border: 1px solid var(--yellow);
+}
+
+.copy-button:hover {
+    background: var(--yellow-soft);
+    border-color: var(--yellow-soft);
+    transform: translateY(-2px);
+}
+
+
+/* DOWNLOAD BUTTON */
+
+.download-button {
+    background: transparent;
+    color: var(--yellow);
+    border: 1px solid var(--yellow);
+}
+
+.download-button:hover {
+    background: var(--yellow);
+    color: var(--background);
+    transform: translateY(-2px);
+}
+
+
+/* BUTTON CLICK EFFECT */
+
+.copy-button:active,
+.download-button:active {
+    transform: scale(0.97);
+}
+
+
+/* KEYBOARD ACCESSIBILITY */
+
+.copy-button:focus-visible,
+.download-button:focus-visible {
+    outline: 2px solid var(--yellow);
+    outline-offset: 3px;
+}
+
+
+/* =========================
    MOBILE RESPONSIVENESS
 ========================= */
 
@@ -458,31 +564,26 @@ footer p {
         padding: 12px 15px;
         font-size: 11px;
     }
-}
-/* =========================
-   AI SUMMARY RESULTS
-========================= */
 
-.result-section {
-    margin-top: 30px;
-    padding-top: 25px;
-    border-top: 1px solid var(--border);
-}
+    /* Mobile summary buttons */
 
-.result-section h2 {
-    color: var(--yellow);
-    font-size: 21px;
-    margin-bottom: 20px;
-}
+    .summary-actions {
+        flex-direction: column;
+        gap: 10px;
+    }
 
-.result-content {
-    color: var(--text);
-    font-size: 14px;
-    line-height: 1.9;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
+    .copy-button,
+    .download-button {
+        width: 100%;
+        padding: 13px;
+    }
 
-.result-section.hidden {
-    display: none;
+    .result-section h2 {
+        font-size: 18px;
+    }
+
+    .result-content {
+        font-size: 13px;
+    }
+
 }

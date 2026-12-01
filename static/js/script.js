@@ -1,4 +1,9 @@
-// Get HTML elements
+// ==========================================
+// KIMO - AI NEWS SUMMARIZER
+// ==========================================
+
+
+// 1. GET HTML ELEMENTS
 
 const textTab = document.getElementById("textTab");
 const urlTab = document.getElementById("urlTab");
@@ -19,10 +24,23 @@ const message = document.getElementById("message");
 const resultSection = document.getElementById("resultSection");
 const resultContent = document.getElementById("resultContent");
 
+const copyButton = document.getElementById("copyButton");
+const downloadButton = document.getElementById("downloadButton");
+
+
+// Current input mode
+
 let currentMode = "text";
 
 
-// Switch to Article Text
+// Track summarization request
+
+let isSummarizing = false;
+
+
+// ==========================================
+// 2. SWITCH TO ARTICLE TEXT
+// ==========================================
 
 textTab.addEventListener("click", function () {
 
@@ -39,7 +57,9 @@ textTab.addEventListener("click", function () {
 });
 
 
-// Switch to Article URL
+// ==========================================
+// 3. SWITCH TO ARTICLE URL
+// ==========================================
 
 urlTab.addEventListener("click", function () {
 
@@ -56,7 +76,9 @@ urlTab.addEventListener("click", function () {
 });
 
 
-// Character Counter
+// ==========================================
+// 4. CHARACTER COUNTER
+// ==========================================
 
 articleText.addEventListener("input", function () {
 
@@ -66,30 +88,51 @@ articleText.addEventListener("input", function () {
 });
 
 
-// Clear Button
+// ==========================================
+// 5. CLEAR BUTTON
+// ==========================================
 
 clearButton.addEventListener("click", function () {
+
+    if (isSummarizing) {
+        return;
+    }
+
+    // Clear input fields
 
     articleText.value = "";
     articleUrl.value = "";
 
+    // Reset character counter
+
     charCount.textContent = "0 / 20,000 characters";
+
+    // Clear messages
 
     message.textContent = "";
 
+    // Hide previous result
+
     resultSection.classList.add("hidden");
+
     resultContent.textContent = "";
+
+    // Reset copy button
+
+    copyButton.textContent = "Copy Summary";
 
 });
 
 
-// Summarize Button
+// ==========================================
+// 6. SUMMARIZE BUTTON
+// ==========================================
 
 summarizeButton.addEventListener("click", async function () {
 
     // Prevent duplicate requests
 
-    if (summarizeButton.disabled) {
+    if (isSummarizing) {
         return;
     }
 
@@ -97,49 +140,148 @@ summarizeButton.addEventListener("click", async function () {
 
     resultSection.classList.add("hidden");
 
-    let article = "";
+    let requestData = {};
+    let apiEndpoint = "";
 
-    // Get article text
+
+    // ======================================
+    // TEXT INPUT VALIDATION
+    // ======================================
 
     if (currentMode === "text") {
 
-        article = articleText.value.trim();
+        const article = articleText.value.trim();
 
         if (article.length === 0) {
-            message.textContent = "Please paste a news article first.";
+
+            message.textContent =
+                "Please paste a news article first.";
+
             return;
+
         }
 
         if (article.length < 100) {
-            message.textContent = "Please enter a longer article.";
+
+            message.textContent =
+                "Please enter a longer article.";
+
             return;
+
         }
 
-    } else {
+        if (article.length > 20000) {
 
-        message.textContent =
-            "URL summarization will be added in the next stage.";
+            message.textContent =
+                "Article is too long. Maximum 20,000 characters.";
 
-        return;
+            return;
+
+        }
+
+        requestData = {
+            article: article
+        };
+
+        apiEndpoint = "/api/summarize";
 
     }
 
 
-    // Show loading message
+    // ======================================
+    // URL INPUT VALIDATION
+    // ======================================
+
+    else {
+
+        const url = articleUrl.value.trim();
+
+        if (url.length === 0) {
+
+            message.textContent =
+                "Please enter a news article URL.";
+
+            return;
+
+        }
+
+        if (url.length > 2048) {
+
+            message.textContent =
+                "The URL is too long.";
+
+            return;
+
+        }
+
+        try {
+
+            const parsedUrl = new URL(url);
+
+            if (
+                parsedUrl.protocol !== "http:" &&
+                parsedUrl.protocol !== "https:"
+            ) {
+
+                message.textContent =
+                    "Please enter a valid HTTP or HTTPS URL.";
+
+                return;
+
+            }
+
+            if (!parsedUrl.hostname) {
+
+                message.textContent =
+                    "Please enter a valid article URL.";
+
+                return;
+
+            }
+
+        } catch (error) {
+
+            message.textContent =
+                "Please enter a valid article URL.";
+
+            return;
+
+        }
+
+        requestData = {
+            url: url
+        };
+
+        apiEndpoint = "/api/summarize-url";
+
+    }
+
+
+    // ======================================
+    // 7. SHOW LOADING STATE
+    // ======================================
+
+    isSummarizing = true;
 
     summarizeButton.disabled = true;
+    clearButton.disabled = true;
 
-    summarizeButton.textContent = "Kimo is reading...";
+    summarizeButton.textContent =
+        "Kimo is reading...";
 
     message.textContent =
-        "Finding the important details and simplifying the story.";
+        currentMode === "text"
+            ? "Finding the important details and simplifying the story."
+            : "Reading the article and extracting its important details.";
 
 
     try {
 
-        // Send article to Flask backend
+        // ==================================
+        // 8. SEND REQUEST TO FLASK BACKEND
+        // ==================================
 
-        const response = await fetch("/api/summarize", {
+        const response = await fetch(apiEndpoint, {
 
             method: "POST",
 
@@ -147,28 +289,27 @@ summarizeButton.addEventListener("click", async function () {
                 "Content-Type": "application/json"
             },
 
-            body: JSON.stringify({
-                article: article
-            })
+            body: JSON.stringify(requestData)
 
         });
 
 
-        // Read server response as text first
+        // Read response as text first
 
         const responseText = await response.text();
 
         let data;
 
-        // Safely convert response into JSON
+
+        // ==================================
+        // 9. SAFELY PARSE JSON RESPONSE
+        // ==================================
 
         try {
 
             data = JSON.parse(responseText);
 
         } catch (parseError) {
-
-            // Server returned HTML or invalid JSON
 
             if (
                 response.status === 502 ||
@@ -177,7 +318,7 @@ summarizeButton.addEventListener("click", async function () {
             ) {
 
                 throw new Error(
-                    "Kimo's server is temporarily unavailable. Please wait a moment and try again."
+                    "Kimo's server is temporarily unavailable. Please try again."
                 );
 
             }
@@ -197,7 +338,9 @@ summarizeButton.addEventListener("click", async function () {
         }
 
 
-        // Handle unsuccessful responses
+        // ==================================
+        // 10. HANDLE SERVER ERRORS
+        // ==================================
 
         if (!response.ok) {
 
@@ -231,9 +374,14 @@ summarizeButton.addEventListener("click", async function () {
         }
 
 
-        // Check whether summary exists
+        // ==================================
+        // 11. CHECK SUMMARY
+        // ==================================
 
-        if (!data.result) {
+        if (
+            typeof data.result !== "string" ||
+            !data.result.trim()
+        ) {
 
             throw new Error(
                 "Kimo couldn't generate a summary. Please try again."
@@ -242,20 +390,31 @@ summarizeButton.addEventListener("click", async function () {
         }
 
 
-        // Display Kimo's summary
+        // ==================================
+        // 12. DISPLAY SUMMARY
+        // ==================================
 
         resultContent.textContent = data.result;
 
         resultSection.classList.remove("hidden");
 
-        message.textContent = "Your summary is ready!";
+        // Reset copy button
+
+        copyButton.textContent = "Copy Summary";
+
+        message.textContent =
+            "Your summary is ready!";
+
+    }
 
 
-    } catch (error) {
+    // ======================================
+    // ERROR HANDLING
+    // ======================================
+
+    catch (error) {
 
         console.error("Kimo error:", error);
-
-        // Handle network errors
 
         if (error instanceof TypeError) {
 
@@ -264,15 +423,24 @@ summarizeButton.addEventListener("click", async function () {
 
         } else {
 
-            message.textContent = error.message;
+            message.textContent =
+                error.message;
 
         }
 
-    } finally {
+    }
 
-        // Restore button
+
+    // ======================================
+    // RESTORE BUTTONS
+    // ======================================
+
+    finally {
+
+        isSummarizing = false;
 
         summarizeButton.disabled = false;
+        clearButton.disabled = false;
 
         summarizeButton.innerHTML =
             'Summarize with Kimo <span>→</span>';
@@ -280,3 +448,155 @@ summarizeButton.addEventListener("click", async function () {
     }
 
 });
+
+
+// ==========================================
+// 13. COPY SUMMARY BUTTON
+// ==========================================
+
+copyButton.addEventListener("click", async function () {
+
+    const summary = resultContent.textContent;
+
+    if (!summary.trim()) {
+
+        message.textContent =
+            "No summary available to copy.";
+
+        return;
+
+    }
+
+    try {
+
+        // Copy using Clipboard API
+
+        if (navigator.clipboard && window.isSecureContext) {
+
+            await navigator.clipboard.writeText(summary);
+
+        } else {
+
+            // Fallback for unsupported browsers
+
+            const temporaryTextArea =
+                document.createElement("textarea");
+
+            temporaryTextArea.value = summary;
+
+            temporaryTextArea.style.position = "fixed";
+            temporaryTextArea.style.opacity = "0";
+
+            document.body.appendChild(temporaryTextArea);
+
+            temporaryTextArea.select();
+
+            const copied =
+                document.execCommand("copy");
+
+            document.body.removeChild(temporaryTextArea);
+
+            if (!copied) {
+                throw new Error("Copy failed");
+            }
+
+        }
+
+        message.textContent =
+            "Summary copied successfully!";
+
+        copyButton.textContent = "Copied!";
+
+        setTimeout(function () {
+
+            copyButton.textContent = "Copy Summary";
+
+        }, 2000);
+
+    }
+
+    catch (error) {
+
+        console.error("Copy error:", error);
+
+        message.textContent =
+            "Unable to copy the summary. Please try again.";
+
+    }
+
+});
+
+
+// ==========================================
+// 14. DOWNLOAD SUMMARY BUTTON
+// ==========================================
+
+downloadButton.addEventListener("click", function () {
+
+    const summary = resultContent.textContent;
+
+    if (!summary.trim()) {
+
+        message.textContent =
+            "No summary available to download.";
+
+        return;
+
+    }
+
+    // Create text file
+
+    const file = new Blob(
+
+        [summary],
+
+        {
+            type: "text/plain;charset=utf-8"
+        }
+
+    );
+
+
+    // Create temporary download URL
+
+    const downloadUrl =
+        URL.createObjectURL(file);
+
+
+    // Create download link
+
+    const link =
+        document.createElement("a");
+
+    link.href = downloadUrl;
+
+    link.download = "Kimo-Summary.txt";
+
+
+    // Trigger download
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+
+
+    // Release temporary URL
+
+    setTimeout(function () {
+
+        URL.revokeObjectURL(downloadUrl);
+
+    }, 1000);
+
+
+    message.textContent =
+        "Summary downloaded successfully!";
+
+});
+
+
+// ==========================================
+// END OF KIMO SCRIPT
+// ==========================================
