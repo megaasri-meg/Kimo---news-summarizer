@@ -87,6 +87,12 @@ clearButton.addEventListener("click", function () {
 
 summarizeButton.addEventListener("click", async function () {
 
+    // Prevent duplicate requests
+
+    if (summarizeButton.disabled) {
+        return;
+    }
+
     message.textContent = "";
 
     resultSection.classList.add("hidden");
@@ -148,19 +154,95 @@ summarizeButton.addEventListener("click", async function () {
         });
 
 
-        // Receive response from Flask
+        // Read server response as text first
 
-        const data = await response.json();
+        const responseText = await response.text();
 
+        let data;
 
-        if (!response.ok) {
+        // Safely convert response into JSON
 
-            throw new Error(data.error || "Something went wrong.");
+        try {
+
+            data = JSON.parse(responseText);
+
+        } catch (parseError) {
+
+            // Server returned HTML or invalid JSON
+
+            if (
+                response.status === 502 ||
+                response.status === 503 ||
+                response.status === 504
+            ) {
+
+                throw new Error(
+                    "Kimo's server is temporarily unavailable. Please wait a moment and try again."
+                );
+
+            }
+
+            if (response.status === 429) {
+
+                throw new Error(
+                    "You've reached the request limit. Please try again later."
+                );
+
+            }
+
+            throw new Error(
+                "Kimo received an unexpected server response. Please refresh the page and try again."
+            );
 
         }
 
 
-        // Display Claude's summary
+        // Handle unsuccessful responses
+
+        if (!response.ok) {
+
+            if (response.status === 429) {
+
+                throw new Error(
+                    data.error ||
+                    "Kimo is busy. Please try again later."
+                );
+
+            }
+
+            if (
+                response.status === 502 ||
+                response.status === 503 ||
+                response.status === 504
+            ) {
+
+                throw new Error(
+                    data.error ||
+                    "Kimo's server is temporarily unavailable. Please try again."
+                );
+
+            }
+
+            throw new Error(
+                data.error ||
+                "Something went wrong. Please try again."
+            );
+
+        }
+
+
+        // Check whether summary exists
+
+        if (!data.result) {
+
+            throw new Error(
+                "Kimo couldn't generate a summary. Please try again."
+            );
+
+        }
+
+
+        // Display Kimo's summary
 
         resultContent.textContent = data.result;
 
@@ -171,7 +253,20 @@ summarizeButton.addEventListener("click", async function () {
 
     } catch (error) {
 
-        message.textContent = error.message;
+        console.error("Kimo error:", error);
+
+        // Handle network errors
+
+        if (error instanceof TypeError) {
+
+            message.textContent =
+                "Unable to connect to Kimo. Please check your internet connection and try again.";
+
+        } else {
+
+            message.textContent = error.message;
+
+        }
 
     } finally {
 
